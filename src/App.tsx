@@ -12,6 +12,11 @@ import {
   saveScoreToLeaderboard,
   type LeaderboardEntry,
 } from './utils/leaderboard';
+import { StopwatchCard } from './components/StopwatchCard';
+import { WordInputCard } from './components/WordInputCard';
+import { GameOverCard } from './components/GameOverCard';
+import { WordChain } from './components/WordChain';
+import { LeaderboardCard } from './components/LeaderboardCard';
 import './App.css';
 
 const TURN_SECONDS = 15;
@@ -36,7 +41,6 @@ export function App() {
   const score = words.reduce((acc, word) => acc + word.length, 0);
   const requiredLetter =
     words.length > 0 ? getRequiredStartingLetter(words[words.length - 1]) : null;
-  const isDangerTime = isGameStarted && timeLeft <= 5 && !isGameOver;
 
   // Despertar el servidor de la API apenas carga la pantalla
   useEffect(() => {
@@ -56,9 +60,9 @@ export function App() {
     }, 0);
   };
 
-  // Control del temporizador de 15 segundos (pausado solo durante la latencia de red)
+  // Control del temporizador de 15 segundos
   useEffect(() => {
-    if (!isGameStarted || isGameOver || isValidating) return;
+    if (!isGameStarted || isGameOver) return;
 
     const intervalId = window.setInterval(() => {
       setTimeLeft((prev) => {
@@ -73,7 +77,7 @@ export function App() {
     }, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [isGameStarted, isGameOver, isValidating, words.length]);
+  }, [isGameStarted, isGameOver, words.length]);
 
   // Guardar puntaje en el Top 10 al finalizar la partida
   useEffect(() => {
@@ -165,83 +169,13 @@ export function App() {
         <div className="playful-grid">
           {/* Columna izquierda: Cronómetro + Puntaje */}
           <aside className="side-stats">
-            <div
-              className={`playful-card stopwatch-card ${
-                isDangerTime ? 'stopwatch-danger' : ''
-              }`}
-            >
-              <div className="stopwatch-icon-wrap" aria-hidden="true">
-                <svg
-                  viewBox="0 0 64 64"
-                  className="stopwatch-svg"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <rect
-                    x="26"
-                    y="4"
-                    width="12"
-                    height="6"
-                    rx="3"
-                    fill="#fb923c"
-                    stroke="#1e293b"
-                    strokeWidth="3"
-                  />
-                  <line
-                    x1="32"
-                    y1="10"
-                    x2="32"
-                    y2="15"
-                    stroke="#1e293b"
-                    strokeWidth="3"
-                  />
-                  <line
-                    x1="47"
-                    y1="16"
-                    x2="51"
-                    y2="12"
-                    stroke="#1e293b"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                  />
-                  <circle
-                    cx="32"
-                    cy="36"
-                    r="22"
-                    fill="#fde047"
-                    stroke="#1e293b"
-                    strokeWidth="3.5"
-                  />
-                  <circle cx="32" cy="36" r="16" fill="#ffffff" />
-                  <path
-                    d="M32 24V36L40 40"
-                    stroke="#ef4444"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="32" cy="36" r="3" fill="#1e293b" />
-                </svg>
-              </div>
-
-              <span className="card-kicker">CRONÓMETRO</span>
-              <div className="stopwatch-time">{timeLeft}s</div>
-              <div className="timer-bar-bg">
-                <div
-                  className="timer-bar-fill"
-                  style={{ width: `${(timeLeft / TURN_SECONDS) * 100}%` }}
-                />
-              </div>
-              <span className="card-hint">
-                {!isGameStarted
-                  ? 'Arranca con tu 1ª palabra'
-                  : isGameOver
-                  ? '¡Tiempo agotado!'
-                  : isValidating
-                  ? 'Consultando diccionario...'
-                  : 'Se reinicia al acertar'}
-              </span>
-            </div>
+            <StopwatchCard
+              timeLeft={timeLeft}
+              turnSeconds={TURN_SECONDS}
+              isGameStarted={isGameStarted}
+              isGameOver={isGameOver}
+              isValidating={isValidating}
+            />
 
             <div className="mini-stats-row">
               <div className="playful-card score-card">
@@ -263,147 +197,33 @@ export function App() {
           {/* Columna central: Zona de juego y Cadena */}
           <main className="center-stage">
             {isGameOver ? (
-              <section className="playful-card gameover-card">
-                <span className="pill-badge badge-red">PARTIDA FINALIZADA</span>
-                <h2>¡Se acabó el tiempo!</h2>
-                <div className="gameover-metrics">
-                  <div className="metric-box">
-                    <span>Puntaje final</span>
-                    <strong>{score} pts</strong>
-                  </div>
-                  <div className="metric-box">
-                    <span>Palabras encadenadas</span>
-                    <strong>{words.length}</strong>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn-3d btn-cyan"
-                  onClick={handleRestart}
-                >
-                  ¡JUGAR DE NUEVO!
-                </button>
-              </section>
+              <GameOverCard
+                score={score}
+                wordsCount={words.length}
+                onRestart={handleRestart}
+              />
             ) : (
-              <section
-                className={`playful-card input-card ${
-                  isShaking ? 'shake-anim' : ''
-                }`}
-                onAnimationEnd={() => setIsShaking(false)}
-              >
-                <div className="prompt-banner">
-                  {requiredLetter ? (
-                    <>
-                      <span>Tu palabra debe empezar con:</span>
-                      <span className="target-letter-tile">
-                        {requiredLetter.toUpperCase()}
-                      </span>
-                    </>
-                  ) : (
-                    <span>¡Escribí cualquier palabra válida para empezar!</span>
-                  )}
-                </div>
-
-                <form onSubmit={handleSubmit} className="playful-form">
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    className={`playful-input ${errorMsg ? 'has-error' : ''}`}
-                    placeholder={
-                      requiredLetter
-                        ? `Palabra con "${requiredLetter.toUpperCase()}"...`
-                        : 'Ej: casa...'
-                    }
-                    value={inputValue}
-                    onChange={(e) => {
-                      if (isValidating) return;
-                      setInputValue(e.target.value);
-                      if (errorMsg) setErrorMsg(null);
-                    }}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                  />
-                  <button
-                    type="submit"
-                    className="btn-3d btn-cyan"
-                    disabled={isValidating || !inputValue.trim()}
-                  >
-                    {isValidating ? 'VALIDANDO...' : '¡ENVIAR!'}
-                  </button>
-                </form>
-
-                {errorMsg && (
-                  <div className="playful-error" role="alert">
-                    {errorMsg}
-                  </div>
-                )}
-              </section>
+              <WordInputCard
+                requiredLetter={requiredLetter}
+                inputValue={inputValue}
+                isValidating={isValidating}
+                errorMsg={errorMsg}
+                isShaking={isShaking}
+                inputRef={inputRef}
+                onInputChange={(val) => {
+                  setInputValue(val);
+                  if (errorMsg) setErrorMsg(null);
+                }}
+                onSubmit={handleSubmit}
+                onShakeEnd={() => setIsShaking(false)}
+              />
             )}
 
-            <section className="playful-card chain-card">
-              <div className="section-header">
-                <h2>Cadenas</h2>
-                <span className="pill-badge badge-amber">
-                  {words.length} {words.length === 1 ? 'palabra' : 'palabras'}
-                </span>
-              </div>
-
-              {words.length === 0 ? (
-                <div className="empty-state">
-                  Todavía no hay palabras en la cadena. ¡Animate con la primera!
-                </div>
-              ) : (
-                <div className="chips-flow">
-                  {words.map((word, index) => {
-                    const colorClass = `chip-color-${index % 4}`;
-                    return (
-                      <div key={`${word}-${index}`} className="chip-step">
-                        <span className={`playful-chip ${colorClass}`}>
-                          <span className="chip-word">{word}</span>
-                          <span className="chip-pts">+{word.length}</span>
-                        </span>
-                        {index < words.length - 1 && (
-                          <span className="flow-arrow" aria-hidden="true">
-                            ➜
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
+            <WordChain words={words} />
           </main>
 
           {/* Columna derecha: Leaderboard Top 10 */}
-          <aside className="playful-card leaderboard-card">
-            <div className="section-header">
-              <h2>LEADERBOARD</h2>
-              <span className="pill-badge badge-blue">TOP 10</span>
-            </div>
-
-            {leaderboard.length === 0 ? (
-              <div className="empty-state">
-                Terminá una partida para guardar tu récord acá.
-              </div>
-            ) : (
-              <ol className="playful-ranking">
-                {leaderboard.map((entry, idx) => (
-                  <li key={entry.id} className="ranking-row">
-                    <span className={`rank-medal medal-${idx + 1}`}>
-                      {idx + 1}
-                    </span>
-                    <div className="ranking-details">
-                      <strong>{entry.wordsCount} palabras</strong>
-                      <small>{entry.date}</small>
-                    </div>
-                    <span className="ranking-score">{entry.score}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </aside>
+          <LeaderboardCard entries={leaderboard} />
         </div>
       </div>
     </div>
