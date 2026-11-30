@@ -24,7 +24,7 @@ El objetivo es formar la cadena más larga posible de palabras válidas en espa�
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone [https://github.com/joelmunoz088/unq-ui-joel-munoz-trabajo-final.git](https://github.com/joelmunoz088/unq-ui-joel-munoz-trabajo-final.git)
+   git clone https://github.com/joelmunoz088/unq-ui-joel-munoz-trabajo-final.git
    ```
 
 2. **Ingresar a la carpeta del proyecto:**
