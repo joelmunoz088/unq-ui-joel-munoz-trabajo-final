@@ -1,4 +1,4 @@
-const API_BASE_URL = 'https://word-api-hmlg.vercel.app';
+const API_BASE_URL = 'https://word-api-pied.vercel.app';
 const validationCache = new Map<string, boolean>();
 
 export interface ValidateWordResponse {
